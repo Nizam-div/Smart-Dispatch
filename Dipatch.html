@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Dispatch — Keep Rolling</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Exo+2:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #0b0f1a;
+      --card: #121826;
+      --muted: #1a2235;
+      --text: #e9eefc;
+      --sub: #a7b3d1;
+      --accent: #7c5cff;
+      --accent-2: #18e299;
+      --danger: #ff5c5c;
+      --warning: #ffc857;
+      --ok: #6ee7b7;
+      --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+      --radius: 18px;
+      --glow: 0 0 15px rgba(124, 92, 255, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Exo 2', sans-serif;
+      font-weight: 400;
+      line-height: 1.6;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    .logo-text,
+    .btn {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    img {
+      max-width: 100%;
+      display: block;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* --- Header --- */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 1000;
+      background: rgba(11, 15, 26, 0.8);
+      backdrop-filter: saturate(180%) blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    header.scrolled {
+      background: rgba(11, 15, 26, 0.95);
+      padding: 5px 0;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 70px;
+      transition: height 0.3s ease;
+    }
+
+    .brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .logo {
+      height: 40px;
+      width: 40px;
+      border-radius: 10px;
+      background: conic-gradient(from 220deg, var(--accent), #4bb6ff, var(--accent-2));
+      box-shadow: 0 0 30px rgba(124, 92, 255, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .logo::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0));
+      transform: rotate(30deg);
+      animation: shine 3s infinite linear;
+    }
+
+    .logo i {
+      font-size: 20px;
+      color: #0b0f1a;
+      z-index: 2;
+    }
+
+    .logo-text {
+      font-size: 1.5rem;
+      background: linear-gradient(90deg, var(--accent), #4bb6ff, var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 30px;
+      align-items: center;
+    }
+
+    .nav-links a {
+      position: relative;
+      padding: 8px 0;
+      transition: all 0.3s ease;
+    }
+
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.3s ease;
+    }
+
+    .nav-links a:hover::after {
+      width: 100%;
+    }
+
+    .nav a.btn {
+      padding: 12px 24px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, var(--accent), #4bb6ff);
+      color: #07111d;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      transition: all 0.3s ease;
+    }
+
+    .nav a.btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 35px rgba(124, 92, 255, 0.5);
+    }
+
+    /* --- Hero --- */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      background: radial-gradient(1200px 600px at 80% -10%, rgba(124, 92, 255, 0.25), transparent 60%),
+        radial-gradient(900px 500px at 0% 100%, rgba(24, 226, 153, 0.18), transparent 60%),
+        linear-gradient(180deg, #0b0f1a 0%, #0b0f1a 70%);
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: -10%;
+      background: radial-gradient(closest-side, rgba(124, 92, 255, 0.25), transparent 70%) 10% 20%/40% 60% no-repeat,
+        radial-gradient(closest-side, rgba(24, 226, 153, 0.2), transparent 70%) 90% 80%/35% 50% no-repeat;
+      filter: blur(40px);
+      transform: translateZ(0);
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 900px;
+      text-align: center;
+      padding: 120px 40px 80px;
+      margin: 0 auto;
+    }
+
+    .kicker {
+      letter-spacing: 0.2em;
+      color: var(--sub);
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      margin-bottom: 20px;
+      opacity: 0;
+      animation: fadeInUp 0.8s ease forwards 0.2s;
+    }
+
+    .headline {
+      font-size: clamp(32px, 6vw, 64px);
+      line-height: 1.05;
+      margin-bottom: 20px;
+      opacity: 0;
+      animation: fadeInUp 0.8s ease forwards 0.4s;
+    }
+
+    .gradient-text {
+      background: linear-gradient(90deg, var(--accent), #4bb6ff, var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      position: relative;
+    }
+
+    .gradient-text::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -5px;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), #4bb6ff, var(--accent-2));
+      transform: scaleX(0);
+      transform-origin: left;
+      animation: scaleIn 1.2s ease forwards 1s;
+    }
+
+    .sub {
+      color: var(--sub);
+      font-size: 1.2rem;
+      margin-bottom: 40px;
+      opacity: 0;
+      animation: fadeInUp 0.8s ease forwards 0.6s;
+    }
+
+    .cta-row {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+      opacity: 0;
+      animation: fadeInUp 0.8s ease forwards 0.8s;
+    }
+
+    .btn {
+      padding: 16px 28px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: var(--card);
+      box-shadow: var(--shadow);
+      font-weight: 700;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transition: all 0.6s ease;
+    }
+
+    .btn:hover::before {
+      left: 100%;
+    }
+
+    .btn.primary {
+      background: linear-gradient(90deg, var(--accent), #4bb6ff);
+      color: #07111d;
+    }
+
+    .btn.primary:hover {
+      transform: translateY(-3px) scale(1.05);
+      box-shadow: 0 15px 35px rgba(124, 92, 255, 0.5);
+    }
+
+    .btn.ghost {
+      background: transparent;
+    }
+
+    .btn.ghost:hover {
+      background: rgba(255, 255, 255, 0.05);
+      transform: translateY(-3px);
+    }
+
+    /* 3D Floating Elements */
+    .floating-elements {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .floating-element {
+      position: absolute;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(124, 92, 255, 0.2), rgba(24, 226, 153, 0.2));
+      filter: blur(40px);
+      animation: float 15s infinite linear;
+    }
+
+    .floating-element:nth-child(1) {
+      width: 300px;
+      height: 300px;
+      top: 10%;
+      left: 5%;
+      animation-duration: 25s;
+    }
+
+    .floating-element:nth-child(2) {
+      width: 200px;
+      height: 200px;
+      top: 60%;
+      right: 10%;
+      animation-duration: 20s;
+      animation-delay: -5s;
+    }
+
+    .floating-element:nth-child(3) {
+      width: 150px;
+      height: 150px;
+      bottom: 20%;
+      left: 20%;
+      animation-duration: 15s;
+      animation-delay: -10s;
+    }
+
+    /* --- Stats Strip / Live Dashboard --- */
+    .strip {
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.02);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .strip::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(124, 92, 255, 0.1), transparent);
+      animation: shimmer 3s infinite linear;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      padding: 30px 0;
+    }
+
+    .stat {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: grid;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .stat::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, rgba(124, 92, 255, 0.1), transparent 70%);
+      opacity: 0;
+      transition: all 0.3s ease;
+    }
+
+    .stat:hover::before {
+      opacity: 1;
+    }
+
+    .stat:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--glow);
+    }
+
+    .stat .label {
+      color: var(--sub);
+      font-size: 0.85rem;
+    }
+
+    .stat .value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      position: relative;
+    }
+
+    .stat .value::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 0;
+      width: 30px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+    }
+
+    /* Heat map */
+    .heat {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .cell {
+      height: 16px;
+      border-radius: 4px;
+      background: #1b2436;
+      transition: filter 0.3s, transform 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cell:hover {
+      transform: scale(1.25);
+    }
+
+    .cell::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.1), transparent);
+      opacity: 0;
+      transition: all 0.3s ease;
+    }
+
+    .cell:hover::before {
+      opacity: 1;
+    }
+
+    /* --- Sections --- */
+    section {
+      padding: 100px 0;
+      position: relative;
+    }
+
+    .section-title {
+      font-size: clamp(24px, 4vw, 36px);
+      font-weight: 800;
+      margin: 0 0 12px;
+      position: relative;
+      display: inline-block;
+    }
+
+    .section-title::after {
+      content: '';
+      position: absolute;
+      bottom: -10px;
+      left: 0;
+      width: 50px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+    }
+
+    .section-sub {
+      color: var(--sub);
+      margin: 0 0 40px;
+      font-size: 1.1rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: var(--radius);
+      padding: 30px;
+      box-shadow: var(--shadow);
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, rgba(124, 92, 255, 0.05), transparent 70%);
+      opacity: 0;
+      transition: all 0.4s ease;
+    }
+
+    .card:hover::before {
+      opacity: 1;
+    }
+
+    .card:hover {
+      transform: translateY(-10px) rotateX(2deg) rotateY(2deg);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), var(--glow);
+    }
+
+    .icon {
+      font-size: 32px;
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(124, 92, 255, 0.1), rgba(24, 226, 153, 0.1));
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .icon::after {
+      content: '';
+      position: absolute;
+      top: -2px;
+      left: -2px;
+      right: -2px;
+      bottom: -2px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      z-index: -1;
+      opacity: 0;
+      transition: all 0.4s ease;
+    }
+
+    .card:hover .icon::after {
+      opacity: 1;
+    }
+
+    /* Services carousel */
+    .carousel {
+      display: flex;
+      gap: 20px;
+      overflow: auto;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 10px;
+      scrollbar-width: none;
+    }
+
+    .carousel::-webkit-scrollbar {
+      display: none;
+    }
+
+    .carousel .card {
+      min-width: 300px;
+      scroll-snap-align: start;
+      position: relative;
+    }
+
+    .badge {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 0.75rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      animation: pulse 2s infinite;
+    }
+
+    /* Testimonials */
+    .testimonial {
+      display: none;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.6s ease;
+    }
+
+    .testimonial.active {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .quote {
+      font-size: 1.2rem;
+      position: relative;
+    }
+
+    .quote::before {
+      content: '"';
+      position: absolute;
+      top: -20px;
+      left: -15px;
+      font-size: 60px;
+      color: rgba(124, 92, 255, 0.2);
+      font-family: Georgia, serif;
+    }
+
+    .who {
+      color: var(--sub);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .who::before {
+      content: '';
+      width: 30px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+    }
+
+   
+    /* Pricing */
+    .pricing {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .price-card {
+      position: relative;
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .price-card:hover {
+      transform: translateY(-10px) scale(1.02);
+    }
+
+    .ribbon {
+      position: absolute;
+      top: -10px;
+      right: 16px;
+      background: var(--accent-2);
+      color: #041018;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      animation: pulse 2s infinite;
+    }
+
+    .price {
+      font-size: 2.2rem;
+      font-weight: 900;
+      position: relative;
+      display: inline-block;
+      margin: 10px 0;
+    }
+
+    .price::before {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+    }
+
+    /* FAQ */
+    .faq-item {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      background: var(--card);
+      margin-bottom: 12px;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .faq-item:hover {
+      border-color: rgba(124, 92, 255, 0.3);
+    }
+
+    .faq-q {
+      padding: 20px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .faq-q::after {
+      content: '+';
+      font-size: 1.5rem;
+      transition: all 0.3s ease;
+    }
+
+    .faq-item.open .faq-q::after {
+      transform: rotate(45deg);
+    }
+
+    .faq-a {
+      padding: 0 20px 20px;
+      display: none;
+      color: var(--sub);
+      animation: fadeIn 0.5s ease forwards;
+    }
+
+    .faq-item.open .faq-a {
+      display: block;
+    }
+
+    /* Footer / CTA */
+    .final-cta {
+      background: radial-gradient(600px 260px at 10% 20%, rgba(124, 92, 255, 0.25), transparent 60%),
+        radial-gradient(600px 260px at 90% 80%, rgba(24, 226, 153, 0.2), transparent 60%),
+        linear-gradient(180deg, #0b0f1a, #0b0f1a);
+      position: relative;
+    }
+
+    .final-cta::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+
+    footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 40px 0;
+      color: var(--sub);
+    }
+
+    /* Sticky contacts */
+    .fab {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      display: grid;
+      gap: 12px;
+      z-index: 100;
+    }
+
+    .fab a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent);
+      color: #041018;
+      padding: 14px 18px;
+      border-radius: 999px;
+      font-weight: 800;
+      box-shadow: var(--shadow);
+      transition: all 0.3s ease;
+    }
+
+    .fab a:hover {
+      transform: translateY(-3px) scale(1.05);
+      box-shadow: 0 10px 25px rgba(124, 92, 255, 0.4);
+    }
+
+    /* Get In Touch Form Styles */
+    section .form-card {
+      max-width: 500px;
+      margin: auto;
+      display: grid;
+      gap: 18px;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 30px;
+      /* Added to match other cards */
+    }
+
+    section .form-card label {
+      font-weight: 600;
+      color: var(--sub);
+      margin-bottom: 4px;
+      margin-top: 8px;
+      letter-spacing: 0.03em;
+    }
+
+    section .form-card .input {
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: #0f1422;
+      color: var(--text);
+      font-size: 1rem;
+      transition: border-color 0.3s, box-shadow 0.3s;
+      font-family: 'Exo 2', sans-serif;
+      width: 100%;
+      /* Ensure full width */
+      box-sizing: border-box;
+      /* Include padding in width calculation */
+    }
+
+    section .form-card .input:hover {
+      border-color: var(--accent);
+    }
+
+    section .form-card .input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(124, 92, 255, 0.18);
+      outline: none;
+    }
+
+    section .form-card .btn.primary {
+      margin-top: 10px;
+      padding: 14px 0;
+      font-size: 1.1rem;
+      border-radius: 10px;
+      background: linear-gradient(90deg, var(--accent), #4bb6ff);
+      color: #041018;
+      font-weight: 700;
+      box-shadow: var(--glow);
+      border: none;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      width: 100%;
+      /* Make button full width */
+    }
+
+    section .form-card .btn.primary:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 8px 24px rgba(124, 92, 255, 0.25);
+    }
+
+    /* Form-specific styling to prevent 3D effects */
+    .form-card,
+    .form-card * {
+      transform: none !important;
+      pointer-events: auto !important;
+    }
+
+    .form-card:hover {
+      transform: none !important;
+      box-shadow: var(--shadow) !important;
+    }
+
+    /* Animations */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes scaleIn {
+      from {
+        transform: scaleX(0);
+      }
+
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    @keyframes shine {
+      0% {
+        transform: translateX(-100%) rotate(30deg);
+      }
+
+      100% {
+        transform: translateX(200%) rotate(30deg);
+      }
+    }
+
+    @keyframes shimmer {
+      0% {
+        left: -100%;
+      }
+
+      100% {
+        left: 100%;
+      }
+    }
+
+    @keyframes pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(24, 226, 153, 0.4);
+      }
+
+      70% {
+        box-shadow: 0 0 0 10px rgba(24, 226, 153, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(24, 226, 153, 0);
+      }
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    @keyframes float {
+      0% {
+        transform: translate(0, 0) rotate(0deg);
+      }
+
+      50% {
+        transform: translate(10px, 10px) rotate(5deg);
+      }
+
+      100% {
+        transform: translate(0, 0) rotate(0deg);
+      }
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .grid-3 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .pricing {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links {
+        display: none;
+      }
+
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+
+      .pricing {
+        grid-template-columns: 1fr;
+      }
+
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .cta-row {
+        flex-direction: column;
+      }
+
+      .hero-content {
+        padding: 100px 20px 60px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Header -->
+  <header id="main-header">
+    <div class="container nav">
+      <div class="brand">
+        <div class="logo"><i class="fas fa-truck-fast"></i></div>
+        <div class="logo-text">Smart Dispatch</div>
+      </div>
+      <nav class="nav-links">
+        <a href="#services">Services</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#getintouch" class="btn">Get Started</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="floating-elements">
+      <div class="floating-element"></div>
+      <div class="floating-element"></div>
+      <div class="floating-element"></div>
+    </div>
+
+    <div class="hero-content">
+      <div class="kicker">Tech-Driven Freight Partner</div>
+      <h1 class="headline">Smart Dispatch. <span class="gradient-text">Bigger Profits.</span> Stress‑Free Driving.</h1>
+      <p class="sub">AI-assisted freight matching • Real-time market insights • 24/7 human support</p>
+      <div class="cta-row">
+        <a class="btn primary" href="#getintouch"><i class="fas fa-truck"></i> I'm a Driver – Start</a>
+        <a class="btn ghost" href="#demo" id="openDemo"><i class="fas fa-play-circle"></i> Watch 60‑sec Demo</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Dashboard Strip -->
+  <div class="strip">
+    <div class="container">
+      <div class="stats">
+        <div class="stat">
+          <div class="label">Average RPM Today</div>
+          <div class="value" id="rpm">$2.74</div>
+          <div class="heat" id="heatmap" aria-label="Freight heat map"></div>
+        </div>
+        <div class="stat">
+          <div class="label">Top Lane This Week</div>
+          <div class="value" id="lane">DAL ➜ ATL</div>
+          <small class="sub">Updated live</small>
+        </div>
+        <div class="stat">
+          <div class="label">Open Loads Right Now</div>
+          <div class="value" id="loads">1,284</div>
+          <small class="sub">Across DV / RF / FB</small>
+        </div>
+        <div class="stat">
+          <div class="label">Driver Retention</div>
+          <div class="value" id="retention">95%</div>
+          <small class="sub">Last 12 months</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Why Choose Us -->
+  <section>
+    <div class="container">
+      <h2 class="section-title">Why Drivers Choose Us</h2>
+      <p class="section-sub">We negotiate like it's our own truck. You just drive.</p>
+      <div class="grid-3">
+        <div class="card">
+          <div class="icon"><i class="fas fa-dollar-sign"></i></div>
+          <h3>Maximized Rates</h3>
+          <p>We leverage market data to push rate-per-mile higher on every lane.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><i class="fas fa-bolt"></i></div>
+          <h3>Fast Onboarding</h3>
+          <p>Paperwork handled in hours, not days. Start rolling this week.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><i class="fas fa-chart-line"></i></div>
+          <h3>Data-Driven</h3>
+          <p>Heat maps and trend signals guide us to high-paying freight pockets.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Services Carousel -->
+  <section id="services">
+    <div class="container">
+      <h2 class="section-title">Equipment We Dispatch</h2>
+      <p class="section-sub">Dry Van • Reefer • Flatbed • Power Only • Hotshot</p>
+      <div class="carousel" id="servicesCarousel">
+        <article class="card"><span class="badge">Stable Demand</span>
+          <h3>Dry Van</h3>
+          <p>Nationwide lanes with reliable freight and fewer special requirements.</p>
+        </article>
+        <article class="card"><span class="badge">Seasonal Peaks</span>
+          <h3>Reefer</h3>
+          <p>Time-sensitive loads with premium RPM during produce surges.</p>
+        </article>
+        <article class="card"><span class="badge">High Paying</span>
+          <h3>Flatbed</h3>
+          <p>Specialized freight with securement expertise for better rates.</p>
+        </article>
+        <article class="card"><span class="badge">Flexible</span>
+          <h3>Power Only</h3>
+          <p>Trailer repositioning and drop-and-hook contracts keep you moving.</p>
+        </article>
+        <article class="card"><span class="badge">Regional</span>
+          <h3>Hotshot</h3>
+          <p>Expedited partials for agile operators with quick turnarounds.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Testimonials -->
+  <section>
+    <div class="container">
+      <h2 class="section-title">What Drivers Say</h2>
+      <p class="section-sub">Real feedback from owner-operators we support.</p>
+      <div class="card">
+        <div id="t1" class="testimonial active">
+          <p class="quote">"These guys boosted my weekly gross by 32% in two months."</p>
+          <p class="who">— James • Owner-Operator • Reefer</p>
+        </div>
+        <div id="t2" class="testimonial">
+          <p class="quote">"Finally a dispatcher who answers at 2am and still gets me great rates."</p>
+          <p class="who">— Ali • Flatbed Driver</p>
+        </div>
+        <div id="t3" class="testimonial">
+          <p class="quote">"Paperwork is smooth, I just drive and get paid."</p>
+          <p class="who">— Carla • Dry Van</p>
+        </div>
+        <div class="actions" style="justify-content:center">
+          <button class="btn" id="prevTest"><i class="fas fa-chevron-left"></i></button>
+          <button class="btn" id="nextTest"><i class="fas fa-chevron-right"></i></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section id="pricing">
+    <div class="container">
+      <h2 class="section-title">Simple, Flexible Pricing</h2>
+      <p class="section-sub">Only pay when we book you a load. No setup fees.</p>
+      <div class="pricing">
+        <div class="card price-card">
+          <h3>Starter</h3>
+          <p class="price">7% per load</p>
+          <p>Best for 1–2 trucks</p>
+          <ul>
+            <li>24/7 dispatch</li>
+            <li>Paperwork & setup</li>
+            <li>Rate negotiation</li>
+          </ul>
+          <a href="#wizard" class="btn">Choose Starter</a>
+        </div>
+        <div class="card price-card">
+          <span class="ribbon">Most Popular</span>
+          <h3>Growth</h3>
+          <p class="price">6% per load</p>
+          <p>Fleets of 3–10</p>
+          <ul>
+            <li>Dedicated dispatcher</li>
+            <li>Lane strategy</li>
+            <li>Weekly reporting</li>
+          </ul>
+          <a href="#wizard" class="btn primary">Choose Growth</a>
+        </div>
+        <div class="card price-card">
+          <h3>Enterprise</h3>
+          <p class="price">Custom</p>
+          <p>10+ trucks</p>
+          <ul>
+            <li>Contract lanes</li>
+            <li>Back-office support</li>
+            <li>SLA & KPIs</li>
+          </ul>
+          <a href="#wizard" class="btn">Talk to Sales</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tech Edge -->
+  <section>
+    <div class="container">
+      <h2 class="section-title">Our Tech Edge</h2>
+      <p class="section-sub">We blend smart tooling with human expertise for consistent earnings.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3>AI Load Matching</h3>
+          <p>Pattern signals help us predict profitable lanes and avoid deadhead.</p>
+        </div>
+        <div class="card">
+          <h3>Smart Alerts</h3>
+          <p>Instant WhatsApp/SMS when a perfect load hits your lane profile.</p>
+        </div>
+        <div class="card">
+          <h3>Secure Vault</h3>
+          <p>Encrypted doc storage and quick broker-carrier setup packets.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Blog Grid / Resources -->
+  <section>
+    <div class="container">
+      <h2 class="section-title">Driver Resources</h2>
+      <p class="section-sub">Short, practical guides to earn more every week.</p>
+      <div class="grid-3">
+        <article class="card">
+          <h3>Reduce Deadhead Miles</h3>
+          <p>10 tactics to tighten your loops and keep revenue up.</p>
+          <br>
+          <a class="btn ghost" href="#">Read</a>
+        </article>
+        <article class="card">
+          <h3>Reefer Market: Aug 2025</h3>
+          <p>Seasonal peaks, regions to watch, and rate trends.</p>
+          <br>
+          <a class="btn ghost" href="#">Read</a>
+        </article>
+        <article class="card">
+          <h3>Owner-Op Startup Checklist</h3>
+          <p>Paperwork, insurance, factoring—no fluff, just steps.</p>
+          <br>
+          <a class="btn ghost" href="#">Read</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  
+  <section id="getintouch">
+    <div class="container">
+      <h2 class="section-title">Get In Touch</h2>
+      <!-- Changed to form-card class to prevent 3D effects -->
+      <form action="https://api.web3forms.com/submit" method="POST" class="form-card">
+        <input type="hidden" name="access_key" value="a000edce-58ef-4923-a4a9-ce13d12fbe2a">
+        <label for="name">Full Name</label>
+        <input type="text" class="input" id="name" name="name" placeholder="Full Name" required />
+        <label for="company">Company Name</label>
+        <input type="text" class="input" id="company" name="company" placeholder="Company Name" />
+        <label for="phone">Phone</label>
+        <input type="text" class="input" id="phone" name="phone" placeholder="Phone" required />
+        <label for="email">Email</label>
+        <input type="email" class="input" id="email" name="email" placeholder="Email" required />
+        <label for="MC">MC Number</label>
+        <input type="text" class="input" id="mc" name="MC" placeholder="MC Number" required />
+        <button type="submit" class="btn primary">&nbsp;&nbsp; Submit</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section>
+    <div class="container">
+      <h2 class="section-title">FAQ</h2>
+      <div class="faq-item">
+        <div class="faq-q">Do I need my own MC authority?</div>
+        <div class="faq-a">Yes. We dispatch carriers with active authority and insurance.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">What if you don't book me a load?</div>
+        <div class="faq-a">You don't pay us. Our fee applies only when you haul.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Can you dispatch hotshots?</div>
+        <div class="faq-a">Absolutely. We cover hotshot, DV, RF, FB, and power only.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">How fast is onboarding?</div>
+        <div class="faq-a">Usually within 24 hours if docs are ready.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="final-cta">
+    <div class="container" style="text-align:center">
+      <h2 class="section-title">Stop Waiting. Start Rolling.</h2>
+      <p class="section-sub">Book a free call and see how we can raise your RPM this month.</p>
+      <a class="btn primary" href="#wizard">Book Free Call</a>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div>© <span id="year"></span> Smart Dispatch</div>
+      <div>Privacy • Terms • Contact</div>
+    </div>
+  </footer>
+
+  <!-- Sticky contact buttons -->
+  <div class="fab" aria-label="Quick contacts">
+    <a href="tel:00923285742678"><i class="fas fa-phone"></i> Call Now</a>
+    <a href="https://wa.me/00923139813093"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+  </div>
+
+  <!-- Simple Demo Modal -->
+  <dialog id="demoModal"
+    style="border:none;border-radius:18px;padding:0;max-width:880px;width:92%;background:var(--card);color:var(--text)">
+    <div
+      style="padding:20px 20px 0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.06)">
+      <strong>Smart Dispatch — 60‑sec Demo</strong>
+      <button id="closeDemo" class="btn">✕</button>
+    </div>
+    <div style="padding:20px">
+      <div style="aspect-ratio:16/9;border-radius:14px;background:linear-gradient(120deg, #182135, #0f1424);
+                  display:grid;place-items:center;border:1px solid rgba(255,255,255,.06)">
+        <div style="text-align:center;color:var(--sub)">Embed your video here<br><small>(Replace this box with a
+            &lt;video&gt; or iframe)</small></div>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    // Year
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Header scroll effect
+    window.addEventListener('scroll', function () {
+      const header = document.getElementById('main-header');
+      if (window.scrollY > 50) {
+        header.classList.add('scrolled');
+      } else {
+        header.classList.remove('scrolled');
+      }
+    });
+
+    // Heat map cells & live-ish metrics
+    const heat = document.getElementById('heatmap');
+    for (let i = 0; i < 48; i++) {
+      const c = document.createElement('div'); c.className = 'cell'; heat.appendChild(c)
+    }
+    function rand(min, max) { return Math.random() * (max - min) + min }
+    function updateHeat() {
+      const cells = [...document.querySelectorAll('.cell')];
+      cells.forEach((el) => {
+        const v = rand(0, 1);
+        const hue = 210 - v * 120; // blue→green→yellow
+        const alpha = .25 + v * .55;
+        el.style.background = `hsla(${hue} 90% 55% / ${alpha})`;
+        el.style.filter = `saturate(${1 + v * .6}) brightness(${.9 + v * .25})`;
+      })
+    }
+    updateHeat(); setInterval(updateHeat, 2200);
+
+    // Fake live stats
+    const rpmEl = document.getElementById('rpm');
+    const loadsEl = document.getElementById('loads');
+    const laneEl = document.getElementById('lane');
+    const lanes = ['DAL ➜ ATL', 'LAX ➜ PHX', 'CHI ➜ MSP', 'HOU ➜ DFW', 'MIA ➜ ATL', 'SEA ➜ PDX'];
+    setInterval(() => {
+      const rpm = (2.4 + Math.random() * 0.8).toFixed(2); rpmEl.textContent = `$${rpm}`;
+      const loads = 1200 + Math.floor(Math.random() * 500); loadsEl.textContent = loads.toLocaleString();
+      laneEl.textContent = lanes[Math.floor(Math.random() * lanes.length)];
+    }, 2800);
+
+    // Testimonials slider
+    const tests = ['t1', 't2', 't3'].map(id => document.getElementById(id));
+    let ti = 0; function showTest(i) { tests.forEach((t, ix) => t.classList.toggle('active', ix === i)) }
+    document.getElementById('prevTest').onclick = () => { ti = (ti + tests.length - 1) % tests.length; showTest(ti) }
+    document.getElementById('nextTest').onclick = () => { ti = (ti + 1) % tests.length; showTest(ti) }
+    setInterval(() => { ti = (ti + 1) % tests.length; showTest(ti) }, 5000);
+
+    // FAQ accordion
+    document.querySelectorAll('.faq-item').forEach(item => {
+      item.querySelector('.faq-q').addEventListener('click', () => item.classList.toggle('open'))
+    })
+
+    // Demo modal
+    const modal = document.getElementById('demoModal');
+    document.getElementById('openDemo').onclick = (e) => { e.preventDefault(); modal.showModal() };
+    document.getElementById('closeDemo').onclick = () => modal.close();
+
+    // Keyboard accessibility for modal
+    modal.addEventListener('click', (e) => { const rect = modal.getBoundingClientRect(); const inDialog = (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom); if (!inDialog) modal.close(); })
+
+   // 3D hover effect for cards - EXCLUDES FORM CARDS
+    document.querySelectorAll('.card:not(.form-card)').forEach(card => {
+      card.addEventListener('mousemove', function (e) {
+        const rect = this.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+
+        const angleY = (x - centerX) / 25;
+        const angleX = (centerY - y) / 25;
+
+        this.style.transform = `perspective(1000px) rotateX(${angleX}deg) rotateY(${angleY}deg) scale3d(1.02, 1.02, 1.02)`;
+      });
+
+      card.addEventListener('mouseleave', function () {
+        this.style.transform = 'perspective(1000px) rotateX(0) rotateY(0)';
+      });
+    });
+  </script>
+</body>
+
+</html>
